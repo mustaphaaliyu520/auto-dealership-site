@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — 23 AUTOS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Lato:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── LOCK SCREEN ── */
+    #lockScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #lockScreen.hidden { display: none; }
+
+    .lock-card {
+      width: 100%; max-width: 360px;
+      padding: 3rem 2.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+      animation: lockFadeIn 0.45s ease both;
+    }
+    @keyframes lockFadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .lock-icon  { font-size: 2rem; margin-bottom: 1.5rem; display: block; }
+    .lock-brand {
+      font-family: 'Oswald', sans-serif; font-size: 0.85rem;
+      letter-spacing: 0.28em; color: var(--gold);
+      text-transform: uppercase; margin-bottom: 0.4rem;
+    }
+    .lock-title {
+      font-family: 'Oswald', sans-serif; font-size: 1.5rem;
+      font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; margin-bottom: 0.4rem;
+    }
+    .lock-sub {
+      font-size: 0.82rem; color: var(--text-muted);
+      margin-bottom: 2rem; line-height: 1.6;
+    }
+    .pin-dots {
+      display: flex; justify-content: center;
+      gap: 0.8rem; margin-bottom: 1.75rem;
+    }
+    .pin-dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      border: 2px solid var(--border); background: transparent;
+      transition: all 0.15s;
+    }
+    .pin-dot.filled { background: var(--gold); border-color: var(--gold); transform: scale(1.1); }
+    .pin-dot.error  {
+      background: var(--danger); border-color: var(--danger);
+      animation: pinShake 0.38s ease;
+    }
+    @keyframes pinShake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-5px); }
+      40%     { transform: translateX(5px); }
+      60%     { transform: translateX(-3px); }
+      80%     { transform: translateX(3px); }
+    }
+    .numpad {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem; margin-bottom: 0.75rem;
+    }
+    .num-btn {
+      font-family: 'Oswald', sans-serif; font-size: 1.2rem;
+      font-weight: 500; padding: 0.95rem;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; transition: all 0.15s;
+      user-select: none;
+    }
+    .num-btn:hover  { background: var(--gold-dim); border-color: rgba(201,168,76,0.3); color: var(--gold); }
+    .num-btn:active { transform: scale(0.94); }
+    .num-btn.del    { font-size: 0.9rem; color: var(--text-muted); }
+    .num-btn.del:hover {
+      color: var(--danger); border-color: rgba(224,84,84,0.3);
+      background: rgba(224,84,84,0.06);
+    }
+    .num-btn.empty  { background: transparent; border: none; pointer-events: none; }
+    .lock-error {
+      min-height: 1.1rem; font-size: 0.75rem;
+      color: var(--danger); letter-spacing: 0.08em; margin-top: 0.25rem;
+    }
+    .lock-footer {
+      margin-top: 1.75rem; font-size: 0.7rem; color: var(--text-dim);
+      border-top: 1px solid var(--border); padding-top: 1.25rem; letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ LOCK SCREEN ══ -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <span class="lock-icon">🔐</span>
+      <div class="lock-brand">23 Autos</div>
+      <div class="lock-title">Admin Access</div>
+      <p class="lock-sub">Enter your 4-digit passcode to continue.</p>
+
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot" id="dot0"></div>
+        <div class="pin-dot" id="dot1"></div>
+        <div class="pin-dot" id="dot2"></div>
+        <div class="pin-dot" id="dot3"></div>
+      </div>
+
+      <div class="numpad">
+        <button class="num-btn" onclick="pinPress('1')">1</button>
+        <button class="num-btn" onclick="pinPress('2')">2</button>
+        <button class="num-btn" onclick="pinPress('3')">3</button>
+        <button class="num-btn" onclick="pinPress('4')">4</button>
+        <button class="num-btn" onclick="pinPress('5')">5</button>
+        <button class="num-btn" onclick="pinPress('6')">6</button>
+        <button class="num-btn" onclick="pinPress('7')">7</button>
+        <button class="num-btn" onclick="pinPress('8')">8</button>
+        <button class="num-btn" onclick="pinPress('9')">9</button>
+        <button class="num-btn empty"></button>
+        <button class="num-btn" onclick="pinPress('0')">0</button>
+        <button class="num-btn del" onclick="pinDelete()">⌫</button>
+      </div>
+
+      <div class="lock-error" id="lockError"></div>
+      <div class="lock-footer">Restricted Area &middot; 23 AUTOS Admin Panel</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-brand" href="index.html">23<span> AUTO</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="catalog.html">Inventory</a></li>
+      <li><a href="#">Services</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <a href="admin.html" class="nav-admin-btn active" style="background:var(--gold);color:var(--bg)">⌁ Admin</a>
+  </nav>
+
+  <!-- ADMIN LAYOUT -->
+  <div class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+      <h2>Dashboard</h2>
+      <div class="admin-nav-item active" onclick="highlightNav(this)">
+        <span>▤</span> Listings
+      </div>
+      <div class="admin-nav-item" onclick="highlightNav(this); openAddModal()">
+        <span>＋</span> Add Vehicle
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <h1>Manage Listings</h1>
+        <button class="btn-primary" onclick="openAddModal()">+ Add Vehicle</button>
+      </div>
+
+      <!-- STATS -->
+      <div class="admin-stats" id="adminStats"></div>
+
+      <!-- TABLE -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Vehicle</th>
+              <th>Year</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Featured</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MODAL -->
+  <div class="modal-overlay" id="carModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add New Vehicle</h2>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Make *</label>
+            <input class="form-input" id="fMake" placeholder="e.g. Toyota">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Model *</label>
+            <input class="form-input" id="fModel" placeholder="e.g. Camry">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Year *</label>
+            <input class="form-input" id="fYear" type="number" placeholder="2024">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Price (USD) *</label>
+            <input class="form-input" id="fPrice" type="number" placeholder="45000">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="fCategory">
+              <option>Sedan</option>
+              <option>SUV</option>
+              <option>Electric</option>
+              <option>Sports</option>
+              <option>Luxury</option>
+              <option>Truck</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Image URL</label>
+            <input class="form-input" id="fImage" placeholder="https://…">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="fDesc" placeholder="Brief description of the vehicle…"></textarea>
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" id="fFeatured">
+            <label for="fFeatured">Feature on homepage hero &amp; grid</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveCar()">Save Vehicle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal confirm-modal">
+      <div class="modal-body">
+        <div class="warn-icon">⚠️</div>
+        <h3>Delete Vehicle?</h3>
+        <p>This action cannot be undone. The listing will be permanently removed from inventory.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+        <button class="btn-primary" style="background:var(--danger)" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script src="main.js"></script>
+  <script>
+    // ── PASSCODE CONFIG ─────────────────────────────────────────────
+    const PASSCODE    = '2323';       // ← change to your 4-digit code
+    const SESSION_KEY = '23autos_auth';
+    const MAX_ATTEMPTS = 5;
+    const LOCKOUT_MS   = 30_000;     // 30-second lockout
+
+    // ── STATE ───────────────────────────────────────────────────────
+    let pin = '';
+    let attempts = 0;
+    let lockedUntil = 0;
+
+    function isAuthed() {
+      return sessionStorage.getItem(SESSION_KEY) === 'true';
+    }
+
+    function unlock() {
+      sessionStorage.setItem(SESSION_KEY, 'true');
+      document.getElementById('lockScreen').classList.add('hidden');
+      buildAdmin();
+    }
+
+    function setError(msg) {
+      document.getElementById('lockError').textContent = msg;
+    }
+
+    function updateDots(state = 'normal') {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById('dot' + i);
+        dot.className = 'pin-dot';
+        if (state === 'error') dot.classList.add('error');
+        else if (i < pin.length) dot.classList.add('filled');
+      }
+    }
+
+    function pinPress(digit) {
+      const now = Date.now();
+      if (now < lockedUntil) {
+        const secs = Math.ceil((lockedUntil - now) / 1000);
+        setError('Too many attempts. Wait ' + secs + 's.');
+        return;
+      }
+      if (pin.length >= 4) return;
+      pin += digit;
+      setError('');
+      updateDots();
+      if (pin.length === 4) setTimeout(checkPin, 120);
+    }
+
+    function pinDelete() {
+      pin = pin.slice(0, -1);
+      setError('');
+      updateDots();
+    }
+
+    function checkPin() {
+      if (pin === PASSCODE) {
+        unlock();
+      } else {
+        attempts++;
+        updateDots('error');
+        pin = '';
+        if (attempts >= MAX_ATTEMPTS) {
+          lockedUntil = Date.now() + LOCKOUT_MS;
+          attempts = 0;
+          const t = setInterval(() => {
+            const rem = Math.ceil((lockedUntil - Date.now()) / 1000);
+            if (rem <= 0) { clearInterval(t); setError(''); updateDots(); }
+            else setError('Too many attempts. Wait ' + rem + 's.');
+          }, 1000);
+        } else {
+          const left = MAX_ATTEMPTS - attempts;
+          setError('Incorrect passcode. ' + left + ' attempt' + (left !== 1 ? 's' : '') + ' left.');
+        }
+        setTimeout(() => { if (pin === '') updateDots(); }, 420);
+      }
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', e => {
+      if (document.getElementById('lockScreen').classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') pinPress(e.key);
+      if (e.key === 'Backspace') pinDelete();
+    });
+
+    function highlightNav(el) {
+      document.querySelectorAll('.admin-nav-item').forEach(n => n.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (isAuthed()) unlock();
+      // Lock screen visible by default otherwise
+    });
+  </script>
+</body>
+</html>
